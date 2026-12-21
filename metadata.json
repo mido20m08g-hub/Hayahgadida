@@ -1,0 +1,6 @@
+{
+  "name": "Hayah Gadida — A New Life",
+  "description": "Comprehensive lifestyle, smoking cessation, habit building, personal finance, and authentic Islamic wellness application supporting global languages with RTL and LTR layouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

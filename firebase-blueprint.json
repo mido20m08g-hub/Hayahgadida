@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Owner-only user profile, smoke-free start timestamp, level, aggregate counters, tasbih state, location, and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "quitDateISO": { "type": "string", "maxLength": 40 },
+        "cigarettesPerDay": { "type": "number" },
+        "packCost": { "type": "number" },
+        "cigarettesPerPack": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "motivation": { "type": "string", "maxLength": 500 },
+        "level": { "type": "number" },
+        "totalHabitsCompleted": { "type": "number" },
+        "totalPrayersLogged": { "type": "number" },
+        "totalTasbihCount": { "type": "number" },
+        "totalAdhkarCompleted": { "type": "number" },
+        "tasbihPresetId": { "type": "string", "maxLength": 64 },
+        "tasbihCount": { "type": "number" },
+        "tasbihTarget": { "type": "number" },
+        "tasbihSoundEnabled": { "type": "boolean" },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "locationCity": { "type": "string", "maxLength": 100 },
+        "locationCountry": { "type": "string", "maxLength": 100 },
+        "locationLat": { "type": "number" },
+        "locationLng": { "type": "number" },
+        "locationMethod": { "type": "string", "maxLength": 32 },
+        "bookmarkedVerses": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "quitDateISO",
+        "cigarettesPerDay",
+        "packCost",
+        "cigarettesPerPack",
+        "currency",
+        "motivation",
+        "level",
+        "totalHabitsCompleted",
+        "totalPrayersLogged",
+        "totalTasbihCount",
+        "totalAdhkarCompleted",
+        "tasbihPresetId",
+        "tasbihCount",
+        "tasbihTarget",
+        "tasbihSoundEnabled",
+        "theme",
+        "locationCity",
+        "locationCountry",
+        "locationLat",
+        "locationLng",
+        "locationMethod",
+        "bookmarkedVerses",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitDoc": {
+      "title": "HabitDoc",
+      "description": "A user's personal habit and its bounded completion dates.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["health", "spiritual", "learning", "finance", "personal"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "completedDates": { "type": "array" },
+        "createdAtISO": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "title", "category", "note", "completedDates", "createdAtISO", "createdAt", "updatedAt"]
+    },
+    "CravingDoc": {
+      "title": "CravingDoc",
+      "description": "A logged smoking craving event for a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "intensity": { "type": "number" },
+        "trigger": { "type": "string", "maxLength": 100 },
+        "note": { "type": "string", "maxLength": 500 },
+        "resisted": { "type": "boolean" },
+        "timestamp": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "intensity", "trigger", "note", "resisted", "timestamp", "createdAt"]
+    },
+    "JournalDoc": {
+      "title": "JournalDoc",
+      "description": "A user's daily reflection journal entry keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "mood": { "type": "string", "enum": ["peaceful", "grateful", "energized", "challenged", "anxious"] },
+        "text": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "mood", "text", "createdAt", "updatedAt"]
+    },
+    "GoalDoc": {
+      "title": "GoalDoc",
+      "description": "A user's personal savings goal.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "targetAmount": { "type": "number" },
+        "savedAmount": { "type": "number" },
+        "createdAtISO": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "title", "targetAmount", "savedAmount", "createdAtISO", "createdAt", "updatedAt"]
+    },
+    "TransactionDoc": {
+      "title": "TransactionDoc",
+      "description": "A user's income or expense ledger entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string", "maxLength": 32 },
+        "description": { "type": "string", "maxLength": 200 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "type", "category", "description", "amount", "date", "createdAt"]
+    },
+    "DailyLogDoc": {
+      "title": "DailyLogDoc",
+      "description": "Daily worship counters keyed by YYYY-MM-DD (prayers, tasbih total, adhkar counts).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "prayers": { "type": "array" },
+        "tasbihTotal": { "type": "number" },
+        "adhkarCounts": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "prayers", "tasbihTotal", "adhkarCounts", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-only user profile and core progress document."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/HabitDoc" },
+      "description": "Private per-user habits subcollection."
+    },
+    "/users/{userId}/cravings/{cravingId}": {
+      "schema": { "$ref": "#/entities/CravingDoc" },
+      "description": "Private per-user cravings log subcollection."
+    },
+    "/users/{userId}/journals/{dateKey}": {
+      "schema": { "$ref": "#/entities/JournalDoc" },
+      "description": "Private per-user daily journal subcollection."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/GoalDoc" },
+      "description": "Private per-user savings goals subcollection."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TransactionDoc" },
+      "description": "Private per-user finance transactions subcollection."
+    },
+    "/users/{userId}/dailyLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyLogDoc" },
+      "description": "Private per-user daily prayer, tasbih, and adhkar logs subcollection."
+    }
+  }
+}

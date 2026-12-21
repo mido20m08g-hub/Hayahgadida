@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-21T17:35:29.163Z",
+  "packs": {
+    "quran-uthmani": {
+      "id": "quran-uthmani",
+      "kind": "quran",
+      "version": "2026.1",
+      "url": "/data/quran-uthmani.json",
+      "source": "Al-Quran Cloud (quran-uthmani)",
+      "itemCount": 6236,
+      "surahCount": 114,
+      "byteSize": 1488175,
+      "sha256": "ffd84a321a46ba4f02677190fc17991f373837508481b32eb189478b3358fda5",
+      "bundled": true
+    },
+    "hadith-nawawi-ara": {
+      "id": "hadith-nawawi-ara",
+      "kind": "hadith",
+      "collection": "nawawi",
+      "lang": "ara",
+      "version": "2026.1",
+      "url": "/data/hadith-nawawi-ara.json",
+      "source": "fawazahmed0/hadith-api (nawawi ara)",
+      "itemCount": 42,
+      "byteSize": 45564,
+      "sha256": "f3af04a7660bf91ce25dd49d6309066f8096f61822a806bf3887d0aa0d9efe67",
+      "bundled": true
+    },
+    "hadith-nawawi-eng": {
+      "id": "hadith-nawawi-eng",
+      "kind": "hadith",
+      "collection": "nawawi",
+      "lang": "eng",
+      "version": "2026.1",
+      "url": "/data/hadith-nawawi-eng.json",
+      "source": "fawazahmed0/hadith-api (nawawi eng)",
+      "itemCount": 42,
+      "byteSize": 32233,
+      "sha256": "0ef42f6c1d7f81b3ac812f8ab031607f81475ae760849d7f5485d8d0472a8a55",
+      "bundled": true
+    },
+    "hadith-qudsi-ara": {
+      "id": "hadith-qudsi-ara",
+      "kind": "hadith",
+      "collection": "qudsi",
+      "lang": "ara",
+      "version": "2026.1",
+      "url": "/data/hadith-qudsi-ara.json",
+      "source": "fawazahmed0/hadith-api (qudsi ara)",
+      "itemCount": 40,
+      "byteSize": 51660,
+      "sha256": "6f1ec5ec3908425087c6f6e8ca0afc37bccfae3ec2dcdbf59267f49ff035849b",
+      "bundled": true
+    },
+    "hadith-qudsi-eng": {
+      "id": "hadith-qudsi-eng",
+      "kind": "hadith",
+      "collection": "qudsi",
+      "lang": "eng",
+      "version": "2026.1",
+      "url": "/data/hadith-qudsi-eng.json",
+      "source": "fawazahmed0/hadith-api (qudsi eng)",
+      "itemCount": 40,
+      "byteSize": 37801,
+      "sha256": "a2baee8750cad8fc4953022279087dd926b932aba0ac7a8f7ca7af8932141363",
+      "bundled": true
+    }
+  }
+}

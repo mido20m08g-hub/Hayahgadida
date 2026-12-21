@@ -1,0 +1,366 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Reusable Hardened Primitives ===
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateStr) {
+      return dateStr is string && dateStr.size() == 10 && dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function hasParentUser(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId))
+        || exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 64));
+    }
+
+    // === Validation Blueprints ===
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'quitDateISO', 'cigarettesPerDay', 'packCost',
+          'cigarettesPerPack', 'currency', 'motivation', 'level',
+          'totalHabitsCompleted', 'totalPrayersLogged', 'totalTasbihCount',
+          'totalAdhkarCompleted', 'tasbihPresetId', 'tasbihCount', 'tasbihTarget',
+          'tasbihSoundEnabled', 'theme', 'locationCity', 'locationCountry',
+          'locationLat', 'locationLng', 'locationMethod', 'bookmarkedVerses',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'quitDateISO', 'cigarettesPerDay', 'packCost',
+          'cigarettesPerPack', 'currency', 'motivation', 'level',
+          'totalHabitsCompleted', 'totalPrayersLogged', 'totalTasbihCount',
+          'totalAdhkarCompleted', 'tasbihPresetId', 'tasbihCount', 'tasbihTarget',
+          'tasbihSoundEnabled', 'theme', 'locationCity', 'locationCountry',
+          'locationLat', 'locationLng', 'locationMethod', 'bookmarkedVerses',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.quitDateISO is string && data.quitDateISO.size() <= 40
+        && data.cigarettesPerDay is number && data.cigarettesPerDay >= 0 && data.cigarettesPerDay <= 200
+        && data.packCost is number && data.packCost >= 0 && data.packCost <= 100000
+        && data.cigarettesPerPack is number && data.cigarettesPerPack >= 1 && data.cigarettesPerPack <= 200
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+        && data.motivation is string && data.motivation.size() <= 500
+        && data.level is number && data.level >= 1 && data.level <= 100
+        && data.totalHabitsCompleted is number && data.totalHabitsCompleted >= 0 && data.totalHabitsCompleted <= 1000000
+        && data.totalPrayersLogged is number && data.totalPrayersLogged >= 0 && data.totalPrayersLogged <= 1000000
+        && data.totalTasbihCount is number && data.totalTasbihCount >= 0 && data.totalTasbihCount <= 100000000
+        && data.totalAdhkarCompleted is number && data.totalAdhkarCompleted >= 0 && data.totalAdhkarCompleted <= 10000000
+        && data.tasbihPresetId is string && data.tasbihPresetId.size() <= 64
+        && data.tasbihCount is number && data.tasbihCount >= 0 && data.tasbihCount <= 10000000
+        && data.tasbihTarget is number && data.tasbihTarget >= 0 && data.tasbihTarget <= 1000000
+        && data.tasbihSoundEnabled is bool
+        && data.theme in ['light', 'dark']
+        && data.locationCity is string && data.locationCity.size() <= 100
+        && data.locationCountry is string && data.locationCountry.size() <= 100
+        && data.locationLat is number && data.locationLat >= -90 && data.locationLat <= 90
+        && data.locationLng is number && data.locationLng >= -180 && data.locationLng <= 180
+        && data.locationMethod is string && data.locationMethod.size() <= 32
+        && isBoundedStringList(data.bookmarkedVerses, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHabit(data, userId, habitId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'title', 'category', 'note', 'completedDates',
+          'createdAtISO', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'title', 'category', 'note', 'completedDates',
+          'createdAtISO', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.id == habitId
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['health', 'spiritual', 'learning', 'finance', 'personal']
+        && data.note is string && data.note.size() <= 300
+        && isBoundedStringList(data.completedDates, 400)
+        && data.createdAtISO is string && data.createdAtISO.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCraving(data, userId, cravingId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'intensity', 'trigger', 'note', 'resisted',
+          'timestamp', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'intensity', 'trigger', 'note', 'resisted',
+          'timestamp', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.id == cravingId
+        && isValidId(data.id)
+        && data.intensity is number && data.intensity >= 1 && data.intensity <= 5
+        && data.trigger is string && data.trigger.size() <= 100
+        && data.note is string && data.note.size() <= 500
+        && data.resisted is bool
+        && data.timestamp is string && data.timestamp.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidJournal(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'mood', 'text', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'mood', 'text', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.date == dateKey
+        && isValidDateKey(data.date)
+        && data.mood in ['peaceful', 'grateful', 'energized', 'challenged', 'anxious']
+        && data.text is string && data.text.size() <= 4000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGoal(data, userId, goalId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'title', 'targetAmount', 'savedAmount',
+          'createdAtISO', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'title', 'targetAmount', 'savedAmount',
+          'createdAtISO', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.id == goalId
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.targetAmount is number && data.targetAmount >= 0 && data.targetAmount <= 1000000000
+        && data.savedAmount is number && data.savedAmount >= 0 && data.savedAmount <= 1000000000
+        && data.createdAtISO is string && data.createdAtISO.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId, txId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'type', 'category', 'description', 'amount',
+          'date', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'type', 'category', 'description', 'amount',
+          'date', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.id == txId
+        && isValidId(data.id)
+        && data.type in ['income', 'expense']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 32
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 200
+        && data.amount is number && data.amount >= 0 && data.amount <= 1000000000
+        && isValidDateKey(data.date)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDailyLog(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'prayers', 'tasbihTotal', 'adhkarCounts',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'prayers', 'tasbihTotal', 'adhkarCounts',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.date == dateKey
+        && isValidDateKey(data.date)
+        && data.prayers is list
+        && data.prayers.size() <= 5
+        && data.prayers.hasOnly(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && data.tasbihTotal is number && data.tasbihTotal >= 0 && data.tasbihTotal <= 10000000
+        && data.adhkarCounts is map && data.adhkarCounts.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // === User Profile Root (Strictly Owner-Only, No List) ===
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'quitDateISO', 'cigarettesPerDay', 'packCost',
+          'cigarettesPerPack', 'currency', 'motivation', 'level',
+          'totalHabitsCompleted', 'totalPrayersLogged', 'totalTasbihCount',
+          'totalAdhkarCompleted', 'tasbihPresetId', 'tasbihCount', 'tasbihTarget',
+          'tasbihSoundEnabled', 'theme', 'locationCity', 'locationCountry',
+          'locationLat', 'locationLng', 'locationMethod', 'bookmarkedVerses',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Habits Subcollection
+      match /habits/{habitId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(habitId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(habitId)
+          && isValidHabit(incoming(), userId, habitId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(habitId)
+          && isValidHabit(incoming(), userId, habitId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'note', 'completedDates', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(habitId);
+      }
+
+      // Cravings Subcollection
+      match /cravings/{cravingId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(cravingId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(cravingId)
+          && isValidCraving(incoming(), userId, cravingId)
+          && incoming().createdAt == request.time
+          && hasParentUser(userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(cravingId);
+      }
+
+      // Journals Subcollection
+      match /journals/{dateKey} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidDateKey(dateKey);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidDateKey(dateKey)
+          && isValidJournal(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidDateKey(dateKey)
+          && isValidJournal(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'mood', 'text', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidDateKey(dateKey);
+      }
+
+      // Savings Goals Subcollection
+      match /goals/{goalId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(goalId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(goalId)
+          && isValidGoal(incoming(), userId, goalId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(goalId)
+          && isValidGoal(incoming(), userId, goalId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'targetAmount', 'savedAmount', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(goalId);
+      }
+
+      // Transactions Subcollection
+      match /transactions/{txId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(txId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(txId)
+          && isValidTransaction(incoming(), userId, txId)
+          && incoming().createdAt == request.time
+          && hasParentUser(userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(txId);
+      }
+
+      // Daily Worship Logs Subcollection (Prayers, Tasbih Total, Adhkar Counts)
+      match /dailyLogs/{dateKey} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidDateKey(dateKey);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidDateKey(dateKey)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidDateKey(dateKey)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'prayers', 'tasbihTotal', 'adhkarCounts', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidDateKey(dateKey);
+      }
+    }
+  }
+}

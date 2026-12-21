@@ -1,0 +1,122 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-arabic: 'Noto Naskh Arabic', 'Cairo', serif;
+    --canvas: #F6F8F7;
+    --surface: #FFFFFF;
+    --surface-subtle: #EDF2EF;
+    --ink: #111E19;
+    --ink-muted: #506159;
+    --line: #DAE3DE;
+    --emerald-brand: #059669;
+    --emerald-deep: #064E3B;
+    --gold-accent: #A98134;
+  }
+
+  .dark {
+    --canvas: #07110E;
+    --surface: #0D1B16;
+    --surface-subtle: #142720;
+    --ink: #ECF3F0;
+    --ink-muted: #93A79E;
+    --line: #1E352C;
+    --emerald-brand: #10B981;
+    --emerald-deep: #065F46;
+    --gold-accent: #D4AE5F;
+  }
+
+  html {
+    font-family: var(--font-body);
+    background-color: var(--canvas);
+    color: var(--ink);
+    scroll-behavior: smooth;
+  }
+
+  html[data-script="arabic"] {
+    --font-display: 'Cairo', 'Noto Naskh Arabic', system-ui, sans-serif;
+    --font-body: 'Cairo', 'Noto Naskh Arabic', system-ui, sans-serif;
+  }
+
+  html[data-script="devanagari"] {
+    --font-display: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+    --font-body: 'Noto Sans Devanagari', 'DM Sans', sans-serif;
+  }
+
+  html[data-script="cjk-sc"] {
+    --font-display: 'Noto Sans SC', 'Plus Jakarta Sans', sans-serif;
+    --font-body: 'Noto Sans SC', 'DM Sans', sans-serif;
+  }
+
+  html[data-script="cjk-jp"] {
+    --font-display: 'Noto Sans JP', 'Plus Jakarta Sans', sans-serif;
+    --font-body: 'Noto Sans JP', 'DM Sans', sans-serif;
+  }
+
+  html[data-script="cjk-kr"] {
+    --font-display: 'Noto Sans KR', 'Plus Jakarta Sans', sans-serif;
+    --font-body: 'Noto Sans KR', 'DM Sans', sans-serif;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-quran {
+    font-family: 'Noto Naskh Arabic', 'Cairo', serif;
+    line-height: 2.05;
+  }
+}
+
+/* Safe area padding for mobile notched/home-bar viewports */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Breathing ring compositor-only animations */
+@keyframes breath-pulse-in {
+  from { transform: scale(0.72); opacity: 0.72; }
+  to { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes breath-pulse-out {
+  from { transform: scale(1.06); opacity: 1; }
+  to { transform: scale(0.72); opacity: 0.72; }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(80, 97, 89, 0.25);
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(147, 167, 158, 0.22);
+}
+
+/* Smooth reduced motion respect */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
